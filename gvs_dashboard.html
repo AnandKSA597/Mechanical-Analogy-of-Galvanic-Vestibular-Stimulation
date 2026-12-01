@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinical Biomechanics Dashboard — GVS Neck-Joint Simulation · Tuesday-B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ── RESET & BASE ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #060b14;
+  --bg2:       #0d1525;
+  --bg3:       #111c30;
+  --bg4:       #162038;
+  --surface:   #1a2640;
+  --border:    rgba(100,160,255,0.12);
+  --border2:   rgba(100,160,255,0.22);
+  --accent:    #3b82f6;
+  --accent2:   #60a5fa;
+  --accent3:   #93c5fd;
+  --cyan:      #22d3ee;
+  --teal:      #2dd4bf;
+  --green:     #4ade80;
+  --amber:     #fbbf24;
+  --red:       #f87171;
+  --pink:      #f472b6;
+  --text:      #e2eaff;
+  --text2:     #94a3b8;
+  --text3:     #64748b;
+  --mono:      'Space Mono', monospace;
+  --sans:      'DM Sans', sans-serif;
+  --display:   'Syne', sans-serif;
+  --radius:    12px;
+  --radius-lg: 20px;
+  --glow:      0 0 40px rgba(59,130,246,0.15);
+  --glow2:     0 0 80px rgba(34,211,238,0.08);
+}
+html { font-size: 16px; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* ── SCROLLBAR ────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--surface); border-radius: 3px; }
+
+/* ── HEADER ───────────────────────────────────────────────── */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,11,20,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 56px;
+}
+.header-brand { display: flex; align-items: center; gap: 12px; }
+.header-logo {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--cyan));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff;
+}
+.header-title {
+  font-family: var(--display); font-size: 15px; font-weight: 700;
+  letter-spacing: 0.02em; color: var(--text);
+}
+.header-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.status-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px;
+  border: 1px solid var(--border);
+  font-family: var(--mono); font-size: 11px; color: var(--text2);
+  background: var(--bg2);
+}
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--text3);
+  transition: all 0.3s;
+}
+.status-dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse-dot 2s infinite; }
+.status-dot.demo { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: pulse-dot 2s infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── NAV TABS ─────────────────────────────────────────────── */
+.nav { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 2px; overflow-x: auto; }
+.nav-tab {
+  padding: 0 18px; height: 44px; display: flex; align-items: center; gap: 8px;
+  font-family: var(--display); font-size: 13px; font-weight: 500;
+  color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent;
+  white-space: nowrap; transition: all 0.2s; border-radius: 4px 4px 0 0;
+  background: none; border-left: none; border-right: none; border-top: none;
+  position: relative;
+}
+.nav-tab:hover { color: var(--text2); background: rgba(59,130,246,0.05); }
+.nav-tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+.nav-tab .tab-icon { font-size: 14px; }
+.nav-tab .tab-badge {
+  font-size: 9px; font-family: var(--mono);
+  background: var(--accent); color: #fff;
+  padding: 1px 5px; border-radius: 10px; margin-left: 2px;
+}
+
+/* ── MAIN LAYOUT ──────────────────────────────────────────── */
+.main { padding: 20px 24px; max-width: 1600px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── SECTION HEADER ───────────────────────────────────────── */
+.section-hdr { margin-bottom: 20px; }
+.section-hdr h2 { font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--text); }
+.section-hdr p { font-size: 13px; color: var(--text3); margin-top: 4px; }
+
+/* ── GRID UTILITIES ───────────────────────────────────────── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.col-span-2 { grid-column: span 2; }
+.col-span-3 { grid-column: span 3; }
+
+/* ── CARD ─────────────────────────────────────────────────── */
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px; position: relative; overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(100,160,255,0.2), transparent);
+}
+.card-title { font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; margin-bottom: 12px; }
+.card-title-lg { font-family: var(--display); font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.card-sub { font-size: 12px; color: var(--text3); margin-bottom: 16px; }
+
+/* ── METRIC CARDS ─────────────────────────────────────────── */
+.metric-val { font-family: var(--mono); font-size: 32px; font-weight: 700; line-height: 1; }
+.metric-unit { font-size: 13px; color: var(--text2); margin-left: 4px; }
+.metric-label { font-size: 11px; color: var(--text3); margin-top: 6px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* ── CONNECT CONTROLS ─────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; border: 1px solid var(--border2);
+  font-family: var(--sans); background: var(--surface); color: var(--text);
+}
+.btn:hover { background: var(--bg4); border-color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #2563eb; }
+.btn-accent { background: rgba(34,211,238,0.1); border-color: var(--cyan); color: var(--cyan); }
+.btn-accent:hover { background: rgba(34,211,238,0.2); }
+.btn-danger { background: rgba(248,113,113,0.1); border-color: var(--red); color: var(--red); }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* ── LIVE GRAPH ───────────────────────────────────────────── */
+.chart-wrap { position: relative; width: 100%; }
+
+/* ── GAUGE ────────────────────────────────────────────────── */
+.gauge-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+#gauge-canvas { display: block; }
+
+/* ── ANGLE VISUALIZER ─────────────────────────────────────── */
+#neck-canvas { display: block; border-radius: 12px; background: var(--bg3); }
+
+/* ── STEP EVENT PANEL ─────────────────────────────────────── */
+.metric-row { display: flex; flex-direction: column; gap: 10px; }
+.metric-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; background: var(--bg3); border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.metric-item .key { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+.metric-item .val { font-family: var(--mono); font-size: 15px; font-weight: 700; }
+.event-flash { animation: flash-in 0.4s ease; }
+@keyframes flash-in { 0%{background:rgba(59,130,246,0.3)} 100%{background:var(--bg3)} }
+
+/* ── BIO MAPPING ──────────────────────────────────────────── */
+.bio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.bio-card {
+  background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden;
+}
+.bio-card::after {
+  content: ''; position: absolute; inset: 0; border-radius: var(--radius);
+  background: transparent; transition: all 0.25s;
+}
+.bio-card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+.bio-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--glow); }
+.bio-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 20px; font-size: 10px;
+  font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 10px; font-weight: 700;
+}
+.bio-arrow { font-size: 18px; margin: 8px 0; color: var(--accent3); font-family: var(--mono); }
+.bio-hw { font-family: var(--display); font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.bio-bio { font-size: 12px; color: var(--text2); }
+.bio-detail { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-top: 14px; min-height: 140px; }
+.bio-detail h3 { font-family: var(--display); font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--accent2); }
+.bio-detail p { font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 10px; }
+.bio-detail .analogy-box { background: rgba(59,130,246,0.08); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 12px; color: var(--accent3); line-height: 1.6; }
+.signal-path { display: flex; align-items: center; gap: 0; margin: 12px 0; flex-wrap: wrap; gap: 4px; }
+.sp-node {
+  padding: 5px 10px; border-radius: 6px; font-size: 11px; font-family: var(--mono); font-weight: 700;
+  white-space: nowrap;
+}
+.sp-arrow { color: var(--text3); font-size: 14px; }
+
+/* ── GVS SIMULATOR ────────────────────────────────────────── */
+.gvs-controls { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; align-items: flex-end; }
+.ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+.ctrl-label { font-size: 11px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
+.ctrl-val { font-family: var(--mono); font-size: 13px; color: var(--accent2); margin-left: 6px; }
+input[type=range] { -webkit-appearance: none; width: 120px; height: 4px; background: var(--surface); border-radius: 2px; outline: none; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+
+/* ── LOG ──────────────────────────────────────────────────── */
+.log-wrap { height: 120px; overflow-y: auto; background: var(--bg); border-radius: 8px; border: 1px solid var(--border); padding: 10px 12px; font-family: var(--mono); font-size: 11px; }
+.log-line { color: var(--text3); line-height: 1.8; }
+.log-line.info { color: var(--accent3); }
+.log-line.warn { color: var(--amber); }
+.log-line.err { color: var(--red); }
+.log-line.ok { color: var(--green); }
+
+/* ── DIVIDER ──────────────────────────────────────────────── */
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+/* ── LEGEND ───────────────────────────────────────────────── */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+.legend-dot { width: 10px; height: 3px; border-radius: 2px; }
+
+/* ── FLOW DIAGRAM ─────────────────────────────────────────── */
+.flow-wrap { display: flex; align-items: center; gap: 0; overflow-x: auto; padding: 12px 0; }
+.flow-node {
+  flex: 0 0 auto; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 16px; text-align: center; min-width: 100px;
+}
+.flow-node .fn-icon { font-size: 24px; margin-bottom: 6px; }
+.flow-node .fn-hw { font-size: 11px; font-family: var(--mono); color: var(--accent3); font-weight: 700; text-transform: uppercase; margin-bottom: 3px; }
+.flow-node .fn-bio { font-size: 11px; color: var(--text3); }
+.flow-arr { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; padding: 0 6px; }
+.flow-arr-line { width: 32px; height: 1px; background: var(--border2); }
+.flow-arr-label { font-size: 9px; color: var(--text3); font-family: var(--mono); margin-top: 3px; white-space: nowrap; }
+
+/* ── TOOLTIP ──────────────────────────────────────────────── */
+.tooltip { position: absolute; background: var(--bg4); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 12px; font-size: 12px; pointer-events: none; z-index: 200; white-space: nowrap; }
+
+/* ── ANNOTATIONS ──────────────────────────────────────────── */
+.annotation-list { display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; }
+.ann-item { padding: 8px 12px; background: var(--bg3); border-radius: 8px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.ann-time { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.ann-val { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+
+/* ── SPINNER ──────────────────────────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { width: 16px; height: 16px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+/* ── RESPONSIVE ───────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  .grid-2, .bio-grid, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .col-span-2, .col-span-3 { grid-column: span 1; }
+  .main { padding: 14px; }
+}
+
+/* ── GLOW ACCENTS ─────────────────────────────────────────── */
+.glow-accent { text-shadow: 0 0 20px currentColor; }
+.accent-line { height: 2px; background: linear-gradient(90deg, var(--accent), var(--cyan), transparent); border-radius: 1px; margin: 8px 0 16px; }
+
+/* ── GVS EXPLAIN SECTION ──────────────────────────────────── */
+.signal-legend { display: flex; gap: 20px; margin-bottom: 10px; font-size: 12px; flex-wrap: wrap; }
+.sl-item { display: flex; align-items: center; gap: 6px; color: var(--text2); }
+.sl-swatch { width: 24px; height: 3px; border-radius: 2px; }
+
+/* ── STEP EVENTS HISTORY ──────────────────────────────────── */
+.events-wrap { max-height: 200px; overflow-y: auto; }
+
+/* ── TABS fade ────────────────────────────────────────────── */
+.tab-panel.active { animation: fade-in 0.25s ease; }
+@keyframes fade-in { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── INFO BADGE ───────────────────────────────────────────── */
+.info-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10px; font-family: var(--mono); font-weight: 700; letter-spacing: 0.05em;
+}
+
+/* scrollbar for small areas */
+.annotation-list::-webkit-scrollbar,
+.events-wrap::-webkit-scrollbar,
+.log-wrap::-webkit-scrollbar { width: 3px; }
+.annotation-list::-webkit-scrollbar-thumb,
+.events-wrap::-webkit-scrollbar-thumb,
+.log-wrap::-webkit-scrollbar-thumb { background: var(--surface); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">GVS</div>
+    <div>
+      <div class="header-title">Clinical Biomechanics Dashboard</div>
+      <div class="header-sub">GVS Neck-Joint Simulation · Tuesday-B · 2025</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Disconnected</span>
+    </div>
+    <button class="btn btn-accent btn-sm" id="btnDemo" onclick="startDemo()">▶ Demo Mode</button>
+    <button class="btn btn-primary btn-sm" id="btnConnect" onclick="connectSerial()">⚡ Connect Arduino</button>
+    <button class="btn btn-danger btn-sm" id="btnDisconnect" style="display:none" onclick="disconnectSerial()">✕ Disconnect</button>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-tab active" onclick="switchTab('telemetry', this)"><span class="tab-icon">📡</span> Live Telemetry</button>
+  <button class="nav-tab" onclick="switchTab('biomapping', this)"><span class="tab-icon">🧠</span> Bio-Mechanical Mapping</button>
+  <button class="nav-tab" onclick="switchTab('analytics', this)"><span class="tab-icon">📊</span> Control Analytics</button>
+  <button class="nav-tab" onclick="switchTab('gvssim', this)"><span class="tab-icon">⚡</span> GVS Simulator</button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     TAB 1 — LIVE TELEMETRY
+═══════════════════════════════════════════════════════════════ -->
+<div class="main">
+<div id="tab-telemetry" class="tab-panel active">
+
+  <!-- Metric cards row -->
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-title">Target Angle</div>
+      <div class="metric-val" id="mTarget" style="color:var(--cyan)">—<span class="metric-unit">°</span></div>
+      <div class="metric-label">Potentiometer / GVS Set-point</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Actual Angle</div>
+      <div class="metric-val" id="mActual" style="color:var(--accent2)">—<span class="metric-unit">°</span></div>
+      <div class="metric-label">MPU6050 Tilt Reading</div>
+    </div>
+    <div class="card">
+      <div class="card-title">PID Error</div>
+      <div class="metric-val" id="mError" style="color:var(--red)">—<span class="metric-unit">°</span></div>
+      <div class="metric-label">Instantaneous (Target − Actual)</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Data Rate</div>
+      <div class="metric-val" id="mRate" style="color:var(--green)">—<span class="metric-unit">Hz</span></div>
+      <div class="metric-label">Serial Packets / sec</div>
+    </div>
+  </div>
+
+  <!-- Main telemetry row -->
+  <div class="grid-2" style="margin-bottom:16px">
+    <!-- Live chart -->
+    <div class="card col-span-2" style="padding-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="card-title" style="margin:0">Live Angle Stream (last 200 samples)</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Target</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>Actual</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red);opacity:0.7"></div>Error</div>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="liveChart" role="img" aria-label="Live scrolling chart of target and actual tilt angles"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gauge + neck vis row -->
+  <div class="grid-3" style="margin-bottom:16px">
+    <!-- Error Gauge -->
+    <div class="card" style="display:flex;flex-direction:column;align-items:center">
+      <div class="card-title">Error Magnitude</div>
+      <canvas id="gaugeCanvas" width="200" height="110"></canvas>
+      <div style="font-family:var(--mono);font-size:22px;font-weight:700;margin-top:4px;text-align:center" id="gaugeLabelLarge">0.0°</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px;text-align:center">PID correction demand</div>
+    </div>
+
+    <!-- Neck / angle visualizer -->
+    <div class="card" style="display:flex;flex-direction:column;align-items:center">
+      <div class="card-title">Neck Angle Visualizer</div>
+      <canvas id="neckCanvas" width="200" height="160"></canvas>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px;text-align:center">Cyan = Target &nbsp;|&nbsp; Blue = Actual</div>
+    </div>
+
+    <!-- Step event / annotations -->
+    <div class="card">
+      <div class="card-title">Step Event Log</div>
+      <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Detected when |ΔTarget| > 5° in one cycle</p>
+      <div class="annotation-list" id="stepLog">
+        <div style="font-size:12px;color:var(--text3);text-align:center;padding:20px 0">Awaiting step events…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Serial log -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="card-title" style="margin:0">Serial Console</div>
+      <button class="btn btn-sm" onclick="clearLog()">Clear</button>
+    </div>
+    <div class="log-wrap" id="logWrap"></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     TAB 2 — BIO-MECHANICAL MAPPING
+═══════════════════════════════════════════════════════════════ -->
+<div id="tab-biomapping" class="tab-panel">
+
+  <div class="section-hdr">
+    <h2>Bio-Mechanical Mapping</h2>
+    <p>How each hardware component mirrors a biological counterpart in the human vestibulo-spinal reflex arc</p>
+    <div class="accent-line"></div>
+  </div>
+
+  <!-- Signal path overview -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">Signal Flow — Biological vs Hardware</div>
+    <div class="flow-wrap" style="gap:4px">
+      <div class="flow-node" style="border-color:var(--pink);background:rgba(244,114,182,0.06)">
+        <div class="fn-icon">⚡</div>
+        <div class="fn-hw" style="color:var(--pink)">Potentiometer</div>
+        <div class="fn-bio">GVS Electrode</div>
+      </div>
+      <div class="flow-arr"><div class="flow-arr-line"></div><div class="flow-arr-label">current</div></div>
+      <div class="flow-node" style="border-color:var(--teal);background:rgba(45,212,191,0.06)">
+        <div class="fn-icon">🌀</div>
+        <div class="fn-hw" style="color:var(--teal)">MPU6050</div>
+        <div class="fn-bio">Inner Ear / Vestibule</div>
+      </div>
+      <div class="flow-arr"><div class="flow-arr-line"></div><div class="flow-arr-label">afferent signal</div></div>
+      <div class="flow-node" style="border-color:var(--accent);background:rgba(59,130,246,0.06)">
+        <div class="fn-icon">🧠</div>
+        <div class="fn-hw" style="color:var(--accent2)">Arduino PID</div>
+        <div class="fn-bio">Brainstem / CNS</div>
+      </div>
+      <div class="flow-arr"><div class="flow-arr-line"></div><div class="flow-arr-label">motor cmd</div></div>
+      <div class="flow-node" style="border-color:var(--green);background:rgba(74,222,128,0.06)">
+        <div class="fn-icon">⚙️</div>
+        <div class="fn-hw" style="color:var(--green)">Stepper Motor</div>
+        <div class="fn-bio">Neck Muscles</div>
+      </div>
+      <div class="flow-arr"><div class="flow-arr-line"></div><div class="flow-arr-label">correction</div></div>
+      <div class="flow-node" style="border-color:var(--amber);background:rgba(251,191,36,0.06)">
+        <div class="fn-icon">🎯</div>
+        <div class="fn-hw" style="color:var(--amber)">Corrected Pose</div>
+        <div class="fn-bio">Stable Posture</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 bio cards -->
+  <div class="bio-grid" style="margin-bottom:16px" id="bioGrid">
+
+    <div class="bio-card" id="bc-pot" onclick="selectBio('pot')">
+      <div class="bio-badge" style="background:rgba(244,114,182,0.15);color:var(--pink);border:1px solid rgba(244,114,182,0.3)">⚡ INPUT STIMULUS</div>
+      <div class="bio-hw">Potentiometer</div>
+      <div class="bio-arrow">↕ maps to</div>
+      <div class="bio-hw" style="color:var(--text2)">GVS Electrode Pair</div>
+      <div class="bio-bio">Mastoid electrodes delivering 0.5–1.5 mA DC current</div>
+    </div>
+
+    <div class="bio-card" id="bc-mpu" onclick="selectBio('mpu')">
+      <div class="bio-badge" style="background:rgba(45,212,191,0.12);color:var(--teal);border:1px solid rgba(45,212,191,0.3)">🌀 SENSOR</div>
+      <div class="bio-hw">MPU6050 IMU</div>
+      <div class="bio-arrow">↕ maps to</div>
+      <div class="bio-hw" style="color:var(--text2)">Vestibular Apparatus</div>
+      <div class="bio-bio">Semicircular canals + otolith organs of the inner ear</div>
+    </div>
+
+    <div class="bio-card" id="bc-pid" onclick="selectBio('pid')">
+      <div class="bio-badge" style="background:rgba(59,130,246,0.12);color:var(--accent2);border:1px solid rgba(59,130,246,0.3)">🧠 CONTROLLER</div>
+      <div class="bio-hw">Arduino PID Loop</div>
+      <div class="bio-arrow">↕ maps to</div>
+      <div class="bio-hw" style="color:var(--text2)">Brainstem / Cerebellum</div>
+      <div class="bio-bio">Vestibulo-spinal reflex arc in the central nervous system</div>
+    </div>
+
+    <div class="bio-card" id="bc-motor" onclick="selectBio('motor')">
+      <div class="bio-badge" style="background:rgba(74,222,128,0.12);color:var(--green);border:1px solid rgba(74,222,128,0.3)">⚙️ ACTUATOR</div>
+      <div class="bio-hw">Stepper Motor</div>
+      <div class="bio-arrow">↕ maps to</div>
+      <div class="bio-hw" style="color:var(--text2)">Neck Musculature</div>
+      <div class="bio-bio">Sternocleidomastoid, scalene & deep cervical flexors</div>
+    </div>
+  </div>
+
+  <!-- Detail panel -->
+  <div class="bio-detail" id="bioDetail">
+    <div style="color:var(--text3);font-size:13px;text-align:center;padding:30px 0">
+      ← Select a component above to see its detailed biological analogy
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     TAB 3 — CONTROL ANALYTICS
+═══════════════════════════════════════════════════════════════ -->
+<div id="tab-analytics" class="tab-panel">
+
+  <div class="section-hdr">
+    <h2>Control Theory Analytics</h2>
+    <p>Real-time detection of step events with automatic calculation of classic PID performance metrics</p>
+    <div class="accent-line"></div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <!-- Step response chart -->
+    <div class="card col-span-2">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="card-title" style="margin:0">Step Response Overlay</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:11px;color:var(--text3)">Last detected step event superimposed</span>
+          <button class="btn btn-sm" onclick="clearStepChart()">Reset</button>
+        </div>
+      </div>
+      <div class="legend" style="margin-bottom:6px">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Target (step)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>Actual response</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--amber);opacity:0.7"></div>Peak overshoot</div>
+      </div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="stepChart" role="img" aria-label="Step response analysis chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <!-- Step metrics -->
+    <div class="card">
+      <div class="card-title">Step Event Metrics</div>
+      <div class="metric-row" id="stepMetrics">
+        <div class="metric-item"><span class="key">Peak Overshoot</span><span class="val" id="sm-po" style="color:var(--amber)">—</span></div>
+        <div class="metric-item"><span class="key">Rise Time (10→90%)</span><span class="val" id="sm-rt" style="color:var(--cyan)">—</span></div>
+        <div class="metric-item"><span class="key">Settling Time (±2%)</span><span class="val" id="sm-st" style="color:var(--teal)">—</span></div>
+        <div class="metric-item"><span class="key">Steady-State Error</span><span class="val" id="sm-sse" style="color:var(--red)">—</span></div>
+        <div class="metric-item"><span class="key">Step Magnitude</span><span class="val" id="sm-mag" style="color:var(--text)">—</span></div>
+        <div class="metric-item"><span class="key">Events Detected</span><span class="val" id="sm-count" style="color:var(--green)">0</span></div>
+      </div>
+    </div>
+
+    <!-- PID error histogram -->
+    <div class="card">
+      <div class="card-title">Error Distribution (last 200 samples)</div>
+      <div class="chart-wrap" style="height:190px">
+        <canvas id="histChart" role="img" aria-label="Histogram of PID error distribution"></canvas>
+      </div>
+    </div>
+
+    <!-- System performance -->
+    <div class="card">
+      <div class="card-title">System Performance Score</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px">
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:var(--text2)">Tracking Accuracy</span>
+            <span style="font-family:var(--mono);font-size:12px" id="perf-track">—</span>
+          </div>
+          <div style="height:6px;background:var(--surface);border-radius:3px"><div id="bar-track" style="height:100%;background:var(--green);border-radius:3px;transition:width 0.5s;width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:var(--text2)">Response Speed</span>
+            <span style="font-family:var(--mono);font-size:12px" id="perf-speed">—</span>
+          </div>
+          <div style="height:6px;background:var(--surface);border-radius:3px"><div id="bar-speed" style="height:100%;background:var(--cyan);border-radius:3px;transition:width 0.5s;width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:var(--text2)">Stability (low overshoot)</span>
+            <span style="font-family:var(--mono);font-size:12px" id="perf-stab">—</span>
+          </div>
+          <div style="height:6px;background:var(--surface);border-radius:3px"><div id="bar-stab" style="height:100%;background:var(--accent2);border-radius:3px;transition:width 0.5s;width:0%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:var(--text2)">Steady-State Precision</span>
+            <span style="font-family:var(--mono);font-size:12px" id="perf-prec">—</span>
+          </div>
+          <div style="height:6px;background:var(--surface);border-radius:3px"><div id="bar-prec" style="height:100%;background:var(--pink);border-radius:3px;transition:width 0.5s;width:0%"></div></div>
+        </div>
+        <div class="divider" style="margin:4px 0"></div>
+        <div style="text-align:center">
+          <div style="font-family:var(--mono);font-size:28px;font-weight:700;color:var(--accent2)" id="overallScore">—</div>
+          <div style="font-size:11px;color:var(--text3)">Overall PID Performance</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step event history table -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">Step Event History</div>
+    <div class="events-wrap">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="color:var(--text3);font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.05em">
+            <th style="padding:6px 10px;text-align:left;border-bottom:1px solid var(--border)">#</th>
+            <th style="padding:6px 10px;text-align:left;border-bottom:1px solid var(--border)">Timestamp</th>
+            <th style="padding:6px 10px;text-align:right;border-bottom:1px solid var(--border)">Step Δ</th>
+            <th style="padding:6px 10px;text-align:right;border-bottom:1px solid var(--border)">Overshoot</th>
+            <th style="padding:6px 10px;text-align:right;border-bottom:1px solid var(--border)">Rise Time</th>
+            <th style="padding:6px 10px;text-align:right;border-bottom:1px solid var(--border)">SS Error</th>
+          </tr>
+        </thead>
+        <tbody id="stepTable"></tbody>
+      </table>
+      <div id="stepTableEmpty" style="text-align:center;padding:24px;color:var(--text3);font-size:12px">No step events detected yet. Rapidly change the potentiometer angle.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     TAB 4 — GVS SIMULATOR
+═══════════════════════════════════════════════════════════════ -->
+<div id="tab-gvssim" class="tab-panel">
+
+  <div class="section-hdr">
+    <h2>Human GVS Simulator</h2>
+    <p>Interactive theoretical model of actual GVS signals in a real human vestibular system, grounded in clinical literature</p>
+    <div class="accent-line"></div>
+  </div>
+
+  <!-- Theory card -->
+  <div class="card" style="margin-bottom:16px;border-color:rgba(100,160,255,0.25)">
+    <div class="card-title-lg">🧠 Clinical Background — What Happens In a Real Human?</div>
+    <div class="card-sub" style="margin-bottom:0">
+      <p style="font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:10px">
+        In a healthy human, the vestibular hair cells of the inner ear fire tonically at a resting rate of 
+        <strong style="color:var(--accent3)">~80–100 spikes/sec</strong> on each side. This bilateral, symmetric activity is the neural 
+        "zero reference" that tells the brainstem "you are upright." When the head tilts, canals on one side fire faster while 
+        the contralateral side slows — a <em>push-pull</em> differential that encodes tilt.
+      </p>
+      <p style="font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:10px">
+        GVS bypasses the mechanical transduction of the canals entirely. Placing an <strong style="color:var(--pink)">anodal electrode</strong> 
+        over the right mastoid and a <strong style="color:var(--cyan)">cathodal electrode</strong> over the left delivers 
+        <strong style="color:var(--amber)">0.5–1.5 mA</strong> of direct current transdermally. The cathode 
+        <em>excites</em> irregular afferents (+20–40 spikes/sec above resting), while the anode <em>inhibits</em> them 
+        (−20–40 spikes/sec). The brainstem receives an asymmetric signal identical to one created by a real head tilt — 
+        it cannot distinguish GVS from genuine vestibular input. The reflex consequence: body sways toward the anode side 
+        (a compensatory postural correction for the perceived tilt).
+      </p>
+      <p style="font-size:13px;color:var(--text2);line-height:1.8">
+        Clinically, <strong style="color:var(--green)">0.5–1.5 mA</strong> is suprathreshold (causes perceptible sway), 
+        while <strong style="color:var(--text2)">0.01–0.1 mA</strong> is subthreshold (stochastic resonance therapy, improves balance). 
+        Rise time of the postural reflex is <strong style="color:var(--cyan)">~60–100 ms</strong> (short-latency EMG response). 
+        Our hardware twin simulates this arc with potentiometer → MPU → PID → motor.
+      </p>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">Simulation Parameters</div>
+    <div class="gvs-controls">
+      <div class="ctrl-group">
+        <div class="ctrl-label">GVS Current <span class="ctrl-val" id="gvsCurrentVal">0.8 mA</span></div>
+        <input type="range" id="gvsCurrent" min="0.01" max="2.0" step="0.01" value="0.8" oninput="updateGVS()">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Waveform Frequency <span class="ctrl-val" id="gvsFreqVal">1.0 Hz</span></div>
+        <input type="range" id="gvsFreq" min="0.1" max="4.0" step="0.1" value="1.0" oninput="updateGVS()">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Waveform Type</div>
+        <select id="gvsWave" onchange="updateGVS()" style="background:var(--surface);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:6px 10px;font-size:12px;font-family:var(--mono);cursor:pointer">
+          <option value="dc">DC (constant)</option>
+          <option value="sine" selected>Sinusoidal</option>
+          <option value="noisy">Noisy (stochastic)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Subject Body Sway</div>
+        <select id="gvsSubject" onchange="updateGVS()" style="background:var(--surface);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:6px 10px;font-size:12px;font-family:var(--mono);cursor:pointer">
+          <option value="normal">Healthy adult</option>
+          <option value="vestib">Vestibular disorder</option>
+          <option value="elderly">Elderly (reduced gain)</option>
+        </select>
+      </div>
+      <button class="btn btn-accent" onclick="updateGVS()">Recalculate</button>
+    </div>
+    <!-- Current regime indicator -->
+    <div id="regimeBar" style="padding:8px 14px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);font-size:12px;color:var(--text2)">
+      <strong style="color:var(--amber)">Regime:</strong> <span id="regimeText">—</span>
+    </div>
+  </div>
+
+  <!-- Main GVS chart -->
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div class="card-title-lg">Vestibular Afferent Firing Rate Simulation</div>
+    </div>
+    <div class="signal-legend">
+      <div class="sl-item"><div class="sl-swatch" style="background:#22d3ee"></div>Normal resting signal (bilateral tonic, ~90 sp/s)</div>
+      <div class="sl-item"><div class="sl-swatch" style="background:#f472b6"></div>GVS stimulus current (mA × 20 = modulation units)</div>
+      <div class="sl-item"><div class="sl-swatch" style="background:#60a5fa"></div>Cathodal side excitation (left — excited afferents)</div>
+      <div class="sl-item"><div class="sl-swatch" style="background:#fb923c"></div>Anodal side inhibition (right — suppressed afferents)</div>
+      <div class="sl-item"><div class="sl-swatch" style="background:#a78bfa;height:3px;border-top:2px dashed #a78bfa"></div>Net imbalance signal (perceived "tilt" by brainstem)</div>
+    </div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="gvsChart" role="img" aria-label="GVS afferent firing rate simulation chart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Analogy card -->
+    <div class="card">
+      <div class="card-title-lg" style="margin-bottom:10px">📐 Our System vs Real Biology</div>
+      <table style="width:100%;font-size:12px;border-collapse:collapse">
+        <thead>
+          <tr style="font-family:var(--mono);font-size:10px;text-transform:uppercase;color:var(--text3)">
+            <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)">Biological Step</th>
+            <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)">Our Hardware</th>
+          </tr>
+        </thead>
+        <tbody style="font-size:12px;color:var(--text2)">
+          <tr><td style="padding:7px 8px;border-bottom:1px solid var(--border);color:var(--pink)">GVS electrodes inject current</td><td style="padding:7px 8px;border-bottom:1px solid var(--border)">Potentiometer sets target angle</td></tr>
+          <tr><td style="padding:7px 8px;border-bottom:1px solid var(--border);color:var(--teal)">Afferents encode imbalance</td><td style="padding:7px 8px;border-bottom:1px solid var(--border)">MPU6050 reads actual tilt</td></tr>
+          <tr><td style="padding:7px 8px;border-bottom:1px solid var(--border);color:var(--accent2)">Brainstem computes error</td><td style="padding:7px 8px;border-bottom:1px solid var(--border)">PID computes error = T − A</td></tr>
+          <tr><td style="padding:7px 8px;border-bottom:1px solid var(--border);color:var(--green)">Motor neurons fire to muscles</td><td style="padding:7px 8px;border-bottom:1px solid var(--border)">Arduino drives stepper motor</td></tr>
+          <tr><td style="padding:7px 8px;color:var(--amber)">Posture correction achieved</td><td style="padding:7px 8px;">Actual ≈ Target → error → 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- GVS parameter reference -->
+    <div class="card">
+      <div class="card-title-lg" style="margin-bottom:10px">📋 Clinical GVS Parameter Reference</div>
+      <div class="metric-row">
+        <div class="metric-item"><span class="key">Subthreshold current</span><span class="val" style="color:var(--green);font-size:13px">0.01 – 0.1 mA</span></div>
+        <div class="metric-item"><span class="key">Therapeutic (supra-threshold)</span><span class="val" style="color:var(--amber);font-size:13px">0.5 – 1.5 mA</span></div>
+        <div class="metric-item"><span class="key">Max safe perturbation</span><span class="val" style="color:var(--red);font-size:13px">up to 4.5 mA</span></div>
+        <div class="metric-item"><span class="key">Typical noisy GVS bandwidth</span><span class="val" style="color:var(--cyan);font-size:13px">0.01 – 2.0 Hz</span></div>
+        <div class="metric-item"><span class="key">Short-latency EMG reflex</span><span class="val" style="color:var(--accent2);font-size:13px">~60 ms</span></div>
+        <div class="metric-item"><span class="key">Medium-latency EMG reflex</span><span class="val" style="color:var(--teal);font-size:13px">~100 ms</span></div>
+        <div class="metric-item"><span class="key">Resting afferent tonic rate</span><span class="val" style="color:var(--text);font-size:13px">80–100 sp/s</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div><!-- end .main -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════════ */
+const MAX_SAMPLES = 200;
+let targetBuf = [], actualBuf = [], timeBuf = [];
+let serialPort = null, serialReader = null;
+let demoInterval = null;
+let isDemo = false, isConnected = false;
+let prevTarget = null, prevActual = null;
+let dataCount = 0, lastRateTime = Date.now(), rateCount = 0;
+let stepEvents = [], stepEventCount = 0;
+let lastStepTarget = null;
+let capturingStep = false, stepBuffer = [], stepBaseline = 0, stepFinalTarget = 0;
+let stepCapTimeout = null;
+
+// Step response capture
+let stepResponseTarget = [], stepResponseActual = [], stepResponseTime = [];
+
+/* ═══════════════════════════════════════════════════════════
+   CHARTS
+═══════════════════════════════════════════════════════════════ */
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(100,160,255,0.08)';
+Chart.defaults.font.family = "'Space Mono', monospace";
+Chart.defaults.font.size = 11;
+
+// Live chart
+const liveCtx = document.getElementById('liveChart').getContext('2d');
+const liveChart = new Chart(liveCtx, {
+  type: 'line',
+  data: {
+    labels: Array(MAX_SAMPLES).fill(''),
+    datasets: [
+      { label: 'Target', data: Array(MAX_SAMPLES).fill(null), borderColor: '#22d3ee', borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: false },
+      { label: 'Actual', data: Array(MAX_SAMPLES).fill(null), borderColor: '#60a5fa', borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: false },
+      { label: 'Error',  data: Array(MAX_SAMPLES).fill(null), borderColor: 'rgba(248,113,113,0.6)', borderWidth: 1, pointRadius: 0, tension: 0.3, fill: false, borderDash: [3,3] }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { display: false },
+      y: { title: { display: true, text: 'Degrees (°)', color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(100,160,255,0.06)' } }
+    }
+  }
+});
+
+// Step response chart
+const stepCtx = document.getElementById('stepChart').getContext('2d');
+const stepChart = new Chart(stepCtx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      { label: 'Target step', data: [], borderColor: '#22d3ee', borderWidth: 1.5, pointRadius: 0, tension: 0, fill: false, borderDash: [5,3] },
+      { label: 'Actual response', data: [], borderColor: '#60a5fa', borderWidth: 2, pointRadius: 0, tension: 0.3, fill: false },
+      { label: 'Overshoot marker', data: [], borderColor: 'rgba(251,191,36,0)', pointRadius: 5, pointBackgroundColor: '#fbbf24', showLine: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { title: { display: true, text: 'Time (ms)', color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(100,160,255,0.06)' } },
+      y: { title: { display: true, text: 'Degrees (°)', color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(100,160,255,0.06)' } }
+    }
+  }
+});
+
+// Error histogram
+const histCtx = document.getElementById('histChart').getContext('2d');
+const histChart = new Chart(histCtx, {
+  type: 'bar',
+  data: {
+    labels: ['-5+','-4','-3','-2','-1','0','1','2','3','4','5+'],
+    datasets: [{ label: 'Count', data: Array(11).fill(0), backgroundColor: 'rgba(96,165,250,0.4)', borderColor: '#60a5fa', borderWidth: 1 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { title: { display: true, text: 'Error (°)', color: '#475569', font: { size: 10 } }, grid: { display: false } },
+      y: { title: { display: true, text: 'Samples', color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(100,160,255,0.06)' } }
+    }
+  }
+});
+
+// GVS chart
+const gvsCtx = document.getElementById('gvsChart').getContext('2d');
+const gvsChart = new Chart(gvsCtx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      { label: 'Normal tonic baseline', data: [], borderColor: '#22d3ee', borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: false },
+      { label: 'GVS stimulus', data: [], borderColor: '#f472b6', borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: false },
+      { label: 'Cathodal excitation', data: [], borderColor: '#60a5fa', borderWidth: 2, pointRadius: 0, tension: 0.3, fill: { target: 'origin', above: 'rgba(96,165,250,0.1)' } },
+      { label: 'Anodal inhibition', data: [], borderColor: '#fb923c', borderWidth: 2, pointRadius: 0, tension: 0.3, fill: { target: 'origin', below: 'rgba(251,146,60,0.1)' } },
+      { label: 'Net imbalance', data: [], borderColor: '#a78bfa', borderWidth: 1.5, pointRadius: 0, tension: 0.3, borderDash: [5,3], fill: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { title: { display: true, text: 'Time (s)', color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(100,160,255,0.06)' } },
+      y: { title: { display: true, text: 'Firing rate (spikes/s) / Current (×20 mA units)', color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(100,160,255,0.06)' } }
+    }
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════
+   GAUGE DRAWING
+═══════════════════════════════════════════════════════════════ */
+function drawGauge(error) {
+  const c = document.getElementById('gaugeCanvas');
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h * 0.95;
+  const r = h * 0.82;
+  const startA = Math.PI, endA = 0;
+  const absErr = Math.abs(error);
+  const maxErr = 20;
+  const fraction = Math.min(absErr / maxErr, 1);
+
+  // Background arc
+  ctx.beginPath(); ctx.arc(cx, cy, r, startA, endA); ctx.strokeStyle = 'rgba(100,160,255,0.12)'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
+
+  // Color ramp: green→amber→red
+  const hue = Math.round(120 - fraction * 120);
+  const col = fraction < 0.4 ? '#4ade80' : fraction < 0.7 ? '#fbbf24' : '#f87171';
+
+  const fillEnd = startA + fraction * Math.PI;
+  ctx.beginPath(); ctx.arc(cx, cy, r, startA, fillEnd); ctx.strokeStyle = col; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
+
+  // Needle
+  const needleA = Math.PI + fraction * Math.PI;
+  const nx = cx + (r - 6) * Math.cos(needleA);
+  const ny = cy + (r - 6) * Math.sin(needleA);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+
+  // Labels
+  ctx.font = '10px Space Mono'; ctx.fillStyle = 'rgba(100,160,255,0.4)'; ctx.textAlign = 'center';
+  ctx.fillText('0°', cx - r + 4, cy - 2);
+  ctx.fillText('20°', cx + r - 4, cy - 2);
+  ctx.fillText('10°', cx, cy - r + 6);
+
+  document.getElementById('gaugeLabelLarge').innerHTML = absErr.toFixed(1) + '<span style="color:var(--text3);font-size:14px">°</span>';
+  document.getElementById('gaugeLabelLarge').style.color = col;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NECK VISUALIZER
+═══════════════════════════════════════════════════════════════ */
+function drawNeck(target, actual) {
+  const c = document.getElementById('neckCanvas');
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2, baseY = h - 20;
+  const neckLen = h * 0.5;
+  const headR = 20;
+
+  function drawAxis(angle, color, label, offset) {
+    const rad = angle * Math.PI / 180;
+    const tx = cx + offset + Math.sin(rad) * neckLen;
+    const ty = baseY - Math.cos(rad) * neckLen;
+
+    // Neck line
+    ctx.beginPath(); ctx.moveTo(cx + offset, baseY); ctx.lineTo(tx, ty);
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+
+    // Head circle
+    ctx.beginPath(); ctx.arc(tx, ty - headR, headR, 0, Math.PI * 2);
+    ctx.fillStyle = color + '25'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Label
+    ctx.font = '10px Space Mono'; ctx.fillStyle = color; ctx.textAlign = 'center';
+    ctx.fillText(label + angle.toFixed(1) + '°', tx, ty - headR - 8);
+  }
+
+  // Base line
+  ctx.beginPath(); ctx.moveTo(20, baseY); ctx.lineTo(w - 20, baseY);
+  ctx.strokeStyle = 'rgba(100,160,255,0.15)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.font = '9px Space Mono'; ctx.fillStyle = 'rgba(100,160,255,0.3)'; ctx.textAlign = 'center';
+  ctx.fillText('BASE', cx, baseY + 12);
+
+  drawAxis(target, '#22d3ee', 'T:', -8);
+  drawAxis(actual, '#60a5fa', 'A:', 8);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DATA INGESTION
+═══════════════════════════════════════════════════════════════ */
+function ingestLine(line) {
+  line = line.trim();
+  if (!line) return;
+  const parts = line.split(',');
+  if (parts.length !== 2) return;
+
+  const t = parseFloat(parts[0]);
+  const a = parseFloat(parts[1]);
+  if (isNaN(t) || isNaN(a)) return;
+
+  const now = Date.now();
+
+  // Step detection
+  if (prevTarget !== null && Math.abs(t - prevTarget) > 5) {
+    onStepDetected(prevTarget, t, a, now);
+  }
+
+  // Capture step response
+  if (capturingStep) {
+    stepBuffer.push({ t: now, target: t, actual: a });
+  }
+
+  targetBuf.push(t); actualBuf.push(a); timeBuf.push(now);
+  if (targetBuf.length > MAX_SAMPLES) { targetBuf.shift(); actualBuf.shift(); timeBuf.shift(); }
+
+  const error = t - a;
+  prevTarget = t; prevActual = a;
+
+  // Update metrics
+  document.getElementById('mTarget').innerHTML = t.toFixed(1) + '<span class="metric-unit">°</span>';
+  document.getElementById('mActual').innerHTML = a.toFixed(1) + '<span class="metric-unit">°</span>';
+  const errEl = document.getElementById('mError');
+  errEl.innerHTML = error.toFixed(1) + '<span class="metric-unit">°</span>';
+  errEl.style.color = Math.abs(error) < 1 ? 'var(--green)' : Math.abs(error) < 5 ? 'var(--amber)' : 'var(--red)';
+
+  // Data rate
+  rateCount++;
+  if (now - lastRateTime > 1000) {
+    const hz = (rateCount / ((now - lastRateTime) / 1000)).toFixed(1);
+    document.getElementById('mRate').innerHTML = hz + '<span class="metric-unit">Hz</span>';
+    rateCount = 0; lastRateTime = now;
+  }
+
+  // Live chart
+  liveChart.data.datasets[0].data.push(t);
+  liveChart.data.datasets[1].data.push(a);
+  liveChart.data.datasets[2].data.push(error);
+  liveChart.data.labels.push('');
+  ['0','1','2'].forEach(i => { if (liveChart.data.datasets[i].data.length > MAX_SAMPLES) liveChart.data.datasets[i].data.shift(); });
+  if (liveChart.data.labels.length > MAX_SAMPLES) liveChart.data.labels.shift();
+  liveChart.update('none');
+
+  // Gauge + neck
+  drawGauge(error);
+  drawNeck(t, a);
+
+  // Histogram
+  const bin = Math.round(Math.max(-5, Math.min(5, error))) + 5;
+  histChart.data.datasets[0].data[bin]++;
+  if (dataCount % 10 === 0) histChart.update('none');
+
+  // Performance bars
+  updatePerfBars();
+  dataCount++;
+
+  addLog(`${t.toFixed(2)},${a.toFixed(2)} → err=${error.toFixed(2)}°`, 'log-line');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STEP EVENT DETECTION & ANALYSIS
+═══════════════════════════════════════════════════════════════ */
+function onStepDetected(fromTarget, toTarget, currentActual, now) {
+  if (capturingStep) return; // don't nest
+  stepEventCount++;
+  stepBaseline = currentActual;
+  stepFinalTarget = toTarget;
+  stepBuffer = [];
+  capturingStep = true;
+
+  addLog(`⚡ Step detected: ${fromTarget.toFixed(1)}° → ${toTarget.toFixed(1)}°`, 'log-line warn');
+
+  // Capture 3 seconds of data
+  stepCapTimeout = setTimeout(() => {
+    capturingStep = false;
+    analyzeStepResponse(stepBuffer, fromTarget, toTarget, now);
+  }, 3000);
+
+  // Quick log entry
+  const logEl = document.getElementById('stepLog');
+  const existing = logEl.querySelector('.empty-msg');
+  if (existing) existing.remove();
+
+  const item = document.createElement('div');
+  item.className = 'ann-item event-flash';
+  item.innerHTML = `<span class="ann-time">${new Date(now).toLocaleTimeString()}</span><span class="ann-val" style="color:var(--amber)">Δ${(toTarget-fromTarget).toFixed(1)}°</span>`;
+  logEl.prepend(item);
+  if (logEl.children.length > 10) logEl.lastChild.remove();
+}
+
+function analyzeStepResponse(buf, from, to, t0) {
+  if (buf.length < 5) return;
+  const step = to - from;
+  if (Math.abs(step) < 5) return;
+
+  const baselineActual = buf[0]?.actual ?? from;
+  const targetActual = to;
+
+  // Find peak
+  let peakActual = baselineActual;
+  let peakTime = 0;
+  buf.forEach(d => {
+    if (Math.abs(d.actual - baselineActual) > Math.abs(peakActual - baselineActual)) {
+      peakActual = d.actual; peakTime = d.t - buf[0].t;
+    }
+  });
+
+  const peakOvershoot = step !== 0 ? ((peakActual - targetActual) / Math.abs(step) * 100) : 0;
+
+  // Rise time: 10% to 90% of step
+  const lo = baselineActual + step * 0.1;
+  const hi = baselineActual + step * 0.9;
+  let t10 = null, t90 = null;
+  buf.forEach(d => {
+    const elapsed = d.t - buf[0].t;
+    if (t10 === null && (step > 0 ? d.actual >= lo : d.actual <= lo)) t10 = elapsed;
+    if (t90 === null && (step > 0 ? d.actual >= hi : d.actual <= hi)) t90 = elapsed;
+  });
+  const riseTime = (t10 !== null && t90 !== null) ? (t90 - t10) : null;
+
+  // Settling time ±2%
+  const band = Math.abs(step) * 0.02;
+  let settlingTime = null;
+  for (let i = buf.length - 1; i >= 0; i--) {
+    if (Math.abs(buf[i].actual - targetActual) > band) {
+      settlingTime = buf[i].t - buf[0].t;
+      break;
+    }
+  }
+
+  // SS error (last 500ms)
+  const last500 = buf.filter(d => d.t > buf[buf.length-1].t - 500);
+  const ssErr = last500.length > 0 ? last500.reduce((s, d) => s + (d.actual - targetActual), 0) / last500.length : 0;
+
+  // Update metrics display
+  const po = peakOvershoot.toFixed(1);
+  const rt = riseTime !== null ? riseTime.toFixed(0) + ' ms' : '—';
+  const st = settlingTime !== null ? settlingTime.toFixed(0) + ' ms' : '—';
+  const sse = ssErr.toFixed(2) + '°';
+
+  ['sm-po','sm-rt','sm-st','sm-sse','sm-mag','sm-count'].forEach(id => document.getElementById(id).classList.add('event-flash'));
+  setTimeout(() => ['sm-po','sm-rt','sm-st','sm-sse','sm-mag','sm-count'].forEach(id => document.getElementById(id).classList.remove('event-flash')), 500);
+
+  document.getElementById('sm-po').textContent = po + '%';
+  document.getElementById('sm-rt').textContent = rt;
+  document.getElementById('sm-st').textContent = st;
+  document.getElementById('sm-sse').textContent = sse;
+  document.getElementById('sm-mag').textContent = step.toFixed(1) + '°';
+  document.getElementById('sm-count').textContent = stepEventCount;
+
+  // Draw step response chart
+  stepChart.data.labels = buf.map(d => (d.t - buf[0].t).toFixed(0));
+  stepChart.data.datasets[0].data = buf.map(() => to);
+  stepChart.data.datasets[1].data = buf.map(d => d.actual);
+
+  // Mark overshoot
+  if (Math.abs(peakOvershoot) > 2) {
+    const peakIdx = buf.findIndex(d => d.actual === peakActual);
+    stepChart.data.datasets[2].data = buf.map((_, i) => i === peakIdx ? peakActual : null);
+  }
+  stepChart.update();
+
+  // Table
+  document.getElementById('stepTableEmpty').style.display = 'none';
+  const tbody = document.getElementById('stepTable');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td style="padding:6px 10px;border-bottom:1px solid var(--border);color:var(--text3)">${stepEventCount}</td>
+    <td style="padding:6px 10px;border-bottom:1px solid var(--border);color:var(--text3);font-family:var(--mono)">${new Date(t0).toLocaleTimeString()}</td>
+    <td style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);color:var(--amber)">${step.toFixed(1)}°</td>
+    <td style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);color:${Math.abs(peakOvershoot)>20?'var(--red)':'var(--text)'}">${po}%</td>
+    <td style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);color:var(--cyan)">${rt}</td>
+    <td style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);color:${Math.abs(ssErr)>1?'var(--red)':'var(--green)'}">${sse}</td>
+  `;
+  tbody.prepend(tr);
+
+  updatePerfBars();
+  addLog(`✓ Step analyzed: OS=${po}% RT=${rt} ST=${st}`, 'log-line ok');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PERFORMANCE BARS
+═══════════════════════════════════════════════════════════════ */
+function updatePerfBars() {
+  if (actualBuf.length < 10) return;
+  const errors = targetBuf.map((t,i) => Math.abs(t - actualBuf[i]));
+  const avgErr = errors.reduce((a,b)=>a+b,0)/errors.length;
+
+  const trackScore = Math.max(0, 100 - avgErr * 10);
+  setBar('track', trackScore);
+
+  // Use latest step metrics if available
+  const rtEl = document.getElementById('sm-rt').textContent;
+  const rtMs = parseFloat(rtEl);
+  const speedScore = rtEl === '—' ? 60 : Math.max(0, 100 - rtMs / 20);
+  setBar('speed', speedScore);
+
+  const poEl = document.getElementById('sm-po').textContent;
+  const poPct = parseFloat(poEl);
+  const stabScore = poEl === '—' ? 70 : Math.max(0, 100 - Math.abs(poPct) * 2);
+  setBar('stab', stabScore);
+
+  const sseEl = document.getElementById('sm-sse').textContent;
+  const sseDeg = parseFloat(sseEl);
+  const precScore = sseEl === '—' ? 65 : Math.max(0, 100 - Math.abs(sseDeg) * 20);
+  setBar('prec', precScore);
+
+  const overall = Math.round((trackScore + speedScore + stabScore + precScore) / 4);
+  document.getElementById('overallScore').textContent = overall + '%';
+  document.getElementById('overallScore').style.color = overall > 80 ? 'var(--green)' : overall > 60 ? 'var(--amber)' : 'var(--red)';
+}
+
+function setBar(id, pct) {
+  pct = Math.round(pct);
+  document.getElementById('bar-' + id).style.width = pct + '%';
+  document.getElementById('perf-' + id).textContent = pct + '%';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   WEB SERIAL API
+═══════════════════════════════════════════════════════════════ */
+async function connectSerial() {
+  if (!('serial' in navigator)) { addLog('Web Serial API not supported in this browser.', 'log-line err'); return; }
+  try {
+    serialPort = await navigator.serial.requestPort();
+    await serialPort.open({ baudRate: 115200 });
+    setStatus('connected', 'Connected');
+    document.getElementById('btnConnect').style.display = 'none';
+    document.getElementById('btnDisconnect').style.display = '';
+    document.getElementById('btnDemo').style.display = 'none';
+    if (demoInterval) { clearInterval(demoInterval); demoInterval = null; isDemo = false; }
+    isConnected = true;
+    addLog('Serial port opened at 115200 baud', 'log-line ok');
+    readSerial();
+  } catch(e) { addLog('Connection failed: ' + e.message, 'log-line err'); }
+}
+
+async function readSerial() {
+  const dec = new TextDecoderStream();
+  serialPort.readable.pipeTo(dec.writable);
+  const reader = dec.readable.getReader();
+  serialReader = reader;
+  let partial = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      partial += value;
+      const lines = partial.split('\n');
+      partial = lines.pop();
+      lines.forEach(ingestLine);
+    }
+  } catch(e) { addLog('Read error: ' + e.message, 'log-line err'); }
+}
+
+async function disconnectSerial() {
+  if (serialReader) { try { await serialReader.cancel(); } catch(e){} serialReader = null; }
+  if (serialPort) { try { await serialPort.close(); } catch(e){} serialPort = null; }
+  isConnected = false;
+  setStatus('', 'Disconnected');
+  document.getElementById('btnConnect').style.display = '';
+  document.getElementById('btnDisconnect').style.display = 'none';
+  document.getElementById('btnDemo').style.display = '';
+  addLog('Disconnected from serial port.', 'log-line warn');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DEMO / SIMULATION MODE
+═══════════════════════════════════════════════════════════════ */
+let demoTarget = 15;
+let demoActual = 15;
+let demoPhase = 0;
+let demoStepTimer = 0;
+
+function startDemo() {
+  if (demoInterval) { clearInterval(demoInterval); }
+  isDemo = true;
+  setStatus('demo', 'Demo Mode');
+  document.getElementById('btnDemo').style.display = 'none';
+  document.getElementById('btnConnect').style.display = 'none';
+  document.getElementById('btnDisconnect').style.display = '';
+  addLog('Demo simulation started — PID system with step events', 'log-line info');
+
+  demoInterval = setInterval(() => {
+    demoStepTimer++;
+    // Random step events every ~4 seconds
+    if (demoStepTimer % 160 === 0) {
+      demoTarget = (Math.random() * 40) - 20;
+    }
+    // Smooth sinusoidal drift
+    demoPhase += 0.03;
+    const noise = (Math.random() - 0.5) * 0.3;
+    // PID-like response: exponential approach + overshoot
+    const err = demoTarget - demoActual;
+    demoActual += err * 0.12 + Math.sin(demoPhase * 2) * 0.3 + noise;
+
+    const line = `${demoTarget.toFixed(2)},${demoActual.toFixed(2)}`;
+    ingestLine(line);
+  }, 25); // 40Hz
+}
+
+function stopDemo() {
+  if (demoInterval) { clearInterval(demoInterval); demoInterval = null; }
+  isDemo = false;
+  setStatus('', 'Disconnected');
+  document.getElementById('btnDemo').style.display = '';
+  document.getElementById('btnConnect').style.display = '';
+  document.getElementById('btnDisconnect').style.display = 'none';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LOG
+═══════════════════════════════════════════════════════════════ */
+let logCount = 0;
+function addLog(msg, cls = 'log-line') {
+  if (logCount++ % 3 !== 0 && cls === 'log-line') return; // throttle normal msgs
+  const el = document.getElementById('logWrap');
+  const line = document.createElement('div');
+  line.className = cls;
+  const ts = new Date().toLocaleTimeString('en', {hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  line.textContent = `[${ts}] ${msg}`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+  if (el.children.length > 200) el.firstChild.remove();
+}
+
+function clearLog() { document.getElementById('logWrap').innerHTML = ''; logCount = 0; }
+
+/* ═══════════════════════════════════════════════════════════
+   STATUS
+═══════════════════════════════════════════════════════════════ */
+function setStatus(cls, text) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot' + (cls ? ' ' + cls : '');
+  document.getElementById('statusText').textContent = text;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════════════════════════════════ */
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BIO MAPPING DETAIL
+═══════════════════════════════════════════════════════════════ */
+const bioContent = {
+  pot: {
+    title: 'Potentiometer → GVS Electrodes',
+    color: 'var(--pink)',
+    body: `In a clinical GVS setup, two small electrodes are taped over the mastoid processes (the bony bumps behind each ear). A DC current of <strong style="color:var(--amber)">0.5–1.5 mA</strong> flows between them. The cathode (negative electrode) sits over one mastoid and directly depolarizes the irregular vestibular afferent neurons beneath it — boosting their firing rate by 20–40 spikes/sec above the resting 90 sp/s baseline. The anode (positive electrode) on the other side hyperpolarizes those neurons, suppressing their output by an equivalent amount. This bilateral asymmetry is the electrical "lie" that the brainstem interprets as a tilt command.`,
+    analogy: `Our potentiometer is the experimenter's hand — it sets how much "tilt stimulus" to deliver. Turning the knob clockwise is analogous to increasing GVS current: the target angle (set-point) increases, commanding the rest of the system to produce a larger postural correction. The potentiometer voltage maps linearly to a target angle, just as GVS current maps linearly to afferent firing rate modulation (0.125 mA per deg/s in calibrated systems).`,
+    path: [
+      {label:'Experimenter', color:'var(--pink)'}, {arrow:'current ↑'}, {label:'Electrode', color:'var(--pink)'}, {arrow:'depolarizes'}, {label:'Afferent', color:'var(--teal)'}, {arrow:'encodes'}, {label:'Brainstem', color:'var(--accent2)'}
+    ]
+  },
+  mpu: {
+    title: 'MPU6050 IMU → Vestibular Apparatus',
+    color: 'var(--teal)',
+    body: `The human vestibular apparatus contains two types of sensors per ear: <strong style="color:var(--teal)">semicircular canals</strong> (3 per side), which detect rotational acceleration of the head, and <strong style="color:var(--teal)">otolith organs</strong> (utricle + saccule), which detect linear acceleration and head tilt relative to gravity. Hair cells inside these organs bend due to fluid motion (canals) or membrane displacement (otoliths), triggering afferent nerve firing. Canals respond to angular velocity at 0.1–4 Hz; otoliths respond to static tilt and linear jerk. Together they provide a 3D map of head position and motion to the brainstem.`,
+    analogy: `The MPU6050 is a 6-DOF inertial measurement unit — it houses a 3-axis accelerometer and 3-axis gyroscope on a single MEMS chip. The accelerometer measures gravity vector (static tilt, like the otoliths), while the gyroscope measures angular rates (like the semicircular canals). By fusing both with a complementary or Kalman filter, we extract a reliable tilt angle — the "actual angle" that mirrors what the inner ear would report to the brainstem under genuine head tilt.`,
+    path: [
+      {label:'Head tilt', color:'var(--text)'}, {arrow:'bends hair cells'}, {label:'Inner ear', color:'var(--teal)'}, {arrow:'afferent discharge'}, {label:'Vest. nuclei', color:'var(--accent2)'}
+    ]
+  },
+  pid: {
+    title: 'Arduino PID Controller → Brainstem / Cerebellum',
+    color: 'var(--accent2)',
+    body: `The vestibulo-spinal reflex (VSR) is the neural loop that converts vestibular sensor data into corrective muscle commands. The medial vestibular nucleus in the brainstem receives afferent input, computes the postural error (difference between perceived tilt and desired upright), and dispatches motor commands down the spinal cord to the neck and trunk muscles. The cerebellum fine-tunes this by maintaining an internal model of the body, predicting motion, and suppressing overshoot — functioning like a derivative term. The reticular formation provides a tonic baseline drive (integral term). The result is a biological PID controller with Kp ~1.2 (proportional gain), Ki providing tonic correction, and Kd via cerebellar feed-forward.`,
+    analogy: `Our Arduino runs a digital PID loop: <code style="color:var(--mono)">error = targetAngle − actualAngle</code>. The P-term drives the stepper in proportion to error (like VSR gain), the I-term eliminates steady-state offset (like tonic reticular drive), and the D-term damps oscillations (like cerebellar prediction). The control loop runs at ~40 Hz — consistent with the 60–100 ms latency of human postural reflexes.`,
+    path: [
+      {label:'Target angle', color:'var(--cyan)'}, {arrow:'set-point'}, {label:'PID compute', color:'var(--accent2)'}, {arrow:'step cmd'}, {label:'Motor driver', color:'var(--green)'}
+    ]
+  },
+  motor: {
+    title: 'Stepper Motor → Neck Musculature',
+    color: 'var(--green)',
+    body: `The human neck contains over 20 paired muscles. The most important for GVS-driven responses are the <strong style="color:var(--green)">sternocleidomastoid (SCM)</strong>, scalenes, and deep cervical flexors. When the brainstem fires a vestibulo-spinal command, alpha motor neurons in the cervical spinal cord depolarize these muscles. The SCM, for example, produces ipsilateral neck flexion and contralateral rotation — directly correcting the tilt perceived from GVS asymmetry. Muscle latency (short-latency EMG response) is ~60 ms; the full mechanical correction takes 100–300 ms depending on amplitude. Antagonist muscles co-contract to prevent overshoot — the biological equivalent of derivative gain.`,
+    analogy: `Our NEMA stepper motor provides <strong style="color:var(--green)">discrete, high-torque angular steps</strong> (1.8°/step in full-step mode, finer in microstepping). The driver board converts digital step/direction signals from the Arduino into precise coil energization sequences. Like neck muscles that pull in one direction proportional to neural drive, the stepper rotates to minimize the angle error. The step resolution is our "motor neuron firing precision" — finer microstepping mimics smoother, more graded muscle force production.`,
+    path: [
+      {label:'Motor cmd', color:'var(--accent2)'}, {arrow:'pulses'}, {label:'Stepper driver', color:'var(--green)'}, {arrow:'torque'}, {label:'Angle changes', color:'var(--text)'}, {arrow:'closes loop'}, {label:'MPU reads', color:'var(--teal)'}
+    ]
+  }
+};
+
+function selectBio(key) {
+  document.querySelectorAll('.bio-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('bc-' + key).classList.add('active');
+  const d = bioContent[key];
+  const pathHtml = d.path.map(item => {
+    if (item.arrow) return `<span class="sp-arrow">→</span><span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${item.arrow}</span><span class="sp-arrow">→</span>`;
+    return `<span class="sp-node" style="background:rgba(100,160,255,0.08);border:1px solid ${item.color};color:${item.color}">${item.label}</span>`;
+  }).join('');
+  document.getElementById('bioDetail').innerHTML = `
+    <h3 style="color:${d.color}">${d.title}</h3>
+    <div class="signal-path">${pathHtml}</div>
+    <p>${d.body}</p>
+    <div class="analogy-box"><strong>Analogy:</strong> ${d.analogy}</div>
+  `;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GVS SIMULATOR
+═══════════════════════════════════════════════════════════════ */
+function updateGVS() {
+  const mA = parseFloat(document.getElementById('gvsCurrent').value);
+  const freq = parseFloat(document.getElementById('gvsFreq').value);
+  const wave = document.getElementById('gvsWave').value;
+  const subject = document.getElementById('gvsSubject').value;
+
+  document.getElementById('gvsCurrentVal').textContent = mA.toFixed(2) + ' mA';
+  document.getElementById('gvsFreqVal').textContent = freq.toFixed(1) + ' Hz';
+
+  // Regime classification
+  let regime = '';
+  if (mA < 0.1) regime = '🟢 Subthreshold (stochastic resonance) — may improve balance, no perceptible sway';
+  else if (mA < 0.5) regime = '🟡 Low suprathreshold — slight perceptible sway';
+  else if (mA <= 1.5) regime = '🟠 Therapeutic suprathreshold (0.5–1.5 mA) — clinical range, definite body sway';
+  else if (mA <= 3.0) regime = '🔴 High-intensity GVS — strong perturbation, significant balance disruption';
+  else regime = '⛔ Extreme (>3 mA) — exceeds typical safe clinical parameters';
+  document.getElementById('regimeText').textContent = regime;
+
+  // Gain modifiers per subject
+  const gainMap = { normal: 1.0, vestib: 0.5, elderly: 0.7 };
+  const noiseMap = { normal: 3, vestib: 8, elderly: 6 };
+  const gain = gainMap[subject];
+  const noiseAmp = noiseMap[subject];
+
+  // Generate time axis (5 seconds)
+  const N = 500;
+  const dt = 5 / N;
+  const times = Array.from({length: N}, (_, i) => (i * dt).toFixed(2));
+
+  const restingRate = 90; // spikes/s per side
+  const modulation = mA * 20 * gain; // ~20 sp/s per mA at therapeutic levels
+
+  const normal = [], gvsStimulus = [], cathodalExcite = [], anodalInhibit = [], netImbalance = [];
+
+  for (let i = 0; i < N; i++) {
+    const t = i * dt;
+    const rng = () => (Math.random() - 0.5) * noiseAmp;
+
+    // Normal tonic baseline — slight Brownian noise
+    normal.push(restingRate + rng() * 0.5);
+
+    // GVS stimulus waveform (scaled to display units)
+    let stim = 0;
+    if (wave === 'dc') stim = mA * 20;
+    else if (wave === 'sine') stim = mA * 20 * Math.sin(2 * Math.PI * freq * t);
+    else stim = mA * 20 * (Math.random() * 2 - 1); // noisy
+    gvsStimulus.push(stim);
+
+    // Cathodal side: excited
+    const cathodalDelta = modulation * (wave === 'sine' ? Math.max(0, Math.sin(2 * Math.PI * freq * t)) : wave === 'dc' ? 1 : Math.max(0, Math.random()));
+    cathodalExcite.push(restingRate + cathodalDelta + rng());
+
+    // Anodal side: inhibited
+    const anodalDelta = modulation * (wave === 'sine' ? Math.max(0, -Math.sin(2 * Math.PI * freq * t)) : wave === 'dc' ? 1 : Math.max(0, Math.random()));
+    anodalInhibit.push(restingRate - anodalDelta + rng());
+
+    // Net imbalance = cathodal − anodal (differential the brainstem decodes as tilt)
+    netImbalance.push(cathodalExcite[i] - anodalInhibit[i]);
+  }
+
+  gvsChart.data.labels = times;
+  gvsChart.data.datasets[0].data = normal;
+  gvsChart.data.datasets[1].data = gvsStimulus;
+  gvsChart.data.datasets[2].data = cathodalExcite;
+  gvsChart.data.datasets[3].data = anodalInhibit;
+  gvsChart.data.datasets[4].data = netImbalance;
+  gvsChart.update();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MISC
+═══════════════════════════════════════════════════════════════ */
+function clearStepChart() {
+  stepChart.data.labels = [];
+  stepChart.data.datasets.forEach(d => d.data = []);
+  stepChart.update();
+  ['sm-po','sm-rt','sm-st','sm-sse','sm-mag'].forEach(id => document.getElementById(id).textContent = '—');
+  document.getElementById('sm-count').textContent = '0';
+  stepEventCount = 0;
+  document.getElementById('stepTable').innerHTML = '';
+  document.getElementById('stepTableEmpty').style.display = '';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════ */
+drawGauge(0);
+drawNeck(0, 0);
+updateGVS();
+addLog('Dashboard initialized. Click "Demo Mode" or "Connect Arduino" to begin.', 'log-line info');
+</script>
+</body>
+</html>
